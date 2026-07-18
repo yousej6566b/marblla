@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>اختبار التحقق — Verification</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .timer-bar {
+      height: 3px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--blue));
+      width: 100%;
+      transition: width 1s linear;
+      border-radius: 2px;
+    }
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .refresh-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition);
+      font-family: inherit;
+      margin-top: 12px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .refresh-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+    .countdown {
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    #loadingState {
+      text-align: center;
+      padding: 40px 0;
+      color: var(--text-muted);
+    }
+    .loading-dots span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--purple);
+      border-radius: 50%;
+      margin: 0 3px;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40%           { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <main class="page">
+    <div class="card">
+      <!-- Banner -->
+      <div class="card-banner">
+        <div class="banner-grid"></div>
+        <div class="banner-shield">
+          <span class="shield-icon">🤖</span>
+          <div class="banner-title">ANTI-BOT VERIFICATION</div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <!-- Timer bar -->
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+
+        <!-- User card (filled by JS) -->
+        <div class="user-card" id="userCard" style="display:none">
+          <img class="user-avatar" id="userAvatar" src="" alt="avatar">
+          <div class="user-info">
+            <div class="user-name" id="userName">—</div>
+            <div class="user-id" id="userId">ID: —</div>
+          </div>
+          <span class="verified-badge">PENDING</span>
+        </div>
+
+        <!-- Alert area -->
+        <div class="alert alert-error"   id="alertError"></div>
+        <div class="alert alert-success" id="alertSuccess"></div>
+
+        <!-- Loading state -->
+        <div id="loadingState">
+          <div class="loading-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <p style="margin-top:16px;font-size:14px">جاري تحميل الاختبار...</p>
+        </div>
+
+        <!-- Verification form (hidden until loaded) -->
+        <div id="verifyForm" style="display:none">
+          <div class="section-title">اختبار التحقق من الإنسان</div>
+
+          <!-- Attempts -->
+          <div class="attempts-bar" id="attemptsBbar">
+            <!-- dots filled by JS -->
+          </div>
+
+          <!-- Challenge box -->
+          <div class="challenge-box" id="challengeBox">
+            <div class="challenge-label">السؤال</div>
+            <div class="challenge-question" id="challengeQuestion">—</div>
+            <div id="captchaArea" style="display:none">
+              <div class="captcha-display" id="captchaCode">——————</div>
+            </div>
+            <div id="colorArea" style="display:none">
+              <div class="color-swatch" id="colorSwatch"></div>
+              <div style="font-size:13px;color:var(--text-muted)">اسم اللون المعروض</div>
+            </div>
+          </div>
+
+          <div class="hint-text" id="hintText"></div>
+
+          <!-- Answer input -->
+          <div class="input-group" style="margin-top:16px">
+            <label class="input-label" for="answerInput">الإجابة</label>
+            <input
+              class="input-field"
+              id="answerInput"
+              type="text"
+              placeholder="أدخل إجابتك هنا..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            >
+          </div>
+
+          <!-- Submit -->
+          <button class="btn btn-submit" id="submitBtn" onclick="submitAnswer()">
+            <span id="submitText">تحقق من الإجابة ✓</span>
+            <div class="spinner" id="submitSpinner"></div>
+          </button>
+
+          <button class="refresh-btn" onclick="refreshChallenge()">
+            🔄 سؤال جديد
+          </button>
+
+          <div class="countdown" id="countdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      تحقق × Anti-Bot Protection • Session expires in 30 minutes
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    let currentChallenge = null;
+    let attemptsUsed     = 0;
+    const MAX_ATTEMPTS   = 5;
+    let timerSeconds     = 1800; // 30 min
+    let timerInterval;
+
+    // Load user and challenge
+    async function init() {
+      try {
+        // Check URL error
+        const params = new URLSearchParams(location.search);
+        if (params.get('error') === 'too_many_attempts') {
+          showError('لقد تجاوزت الحد الأقصى للمحاولات. يرجى الانتظار 24 ساعة.');
+          document.getElementById('loadingState').style.display = 'none';
+          return;
+        }
+
+        // Fetch user
+        const meRes = await fetch('/api/me');
+        if (!meRes.ok) { window.location.href = '/'; return; }
+        const user = await meRes.json();
+
+        // Fill user card
+        const avatarUrl = user.avatar
+          ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+          : `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+        document.getElementById('userAvatar').src = avatarUrl;
+        document.getElementById('userName').textContent = user.global_name || user.username;
+        document.getElementById('userId').textContent   = `ID: ${user.id}`;
+        document.getElementById('userCard').style.display = 'flex';
+
+        // Fetch challenge
+        await loadChallenge();
+
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('verifyForm').style.display   = 'block';
+
+        // Start timer
+        startTimer();
+
+      } catch (err) {
+        document.getElementById('loadingState').innerHTML = '<p style="color:var(--red)">حدث خطأ في التحميل. <a href="/" style="color:var(--purple-light)">عُد للبداية</a></p>';
+      }
+    }
+
+    async function loadChallenge() {
+      const res = await fetch('/api/challenge');
+      if (!res.ok) { window.location.href = '/'; return; }
+      currentChallenge = await res.json();
+      renderChallenge(currentChallenge);
+      renderAttempts();
+    }
+
+    function renderChallenge(c) {
+      document.getElementById('challengeQuestion').textContent = c.question || '—';
+      document.getElementById('hintText').textContent = c.hint ? `💡 ${c.hint}` : '';
+
+      // Captcha
+      const captchaArea = document.getElementById('captchaArea');
+      const colorArea   = document.getElementById('colorArea');
+      captchaArea.style.display = 'none';
+      colorArea.style.display   = 'none';
+
+      if (c.type === 'captcha_text' && c.captchaCode) {
+        captchaArea.style.display = 'block';
+        document.getElementById('captchaCode').textContent = c.captchaCode;
+      }
+
+      if (c.type === 'color_question' && c.colorHex) {
+        colorArea.style.display = 'block';
+        document.getElementById('colorSwatch').style.background    = c.colorHex;
+        document.getElementById('colorSwatch').style.boxShadow     = `0 0 30px ${c.colorHex}`;
+        document.getElementById('colorSwatch').style.borderColor   = c.colorHex;
+      }
+
+      document.getElementById('answerInput').value = '';
+      document.getElementById('answerInput').focus();
+    }
+
+    function renderAttempts() {
+      const bar = document.getElementById('attemptsBbar');
+      bar.innerHTML = '';
+      for (let i = 0; i < MAX_ATTEMPTS; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'attempt-dot ' + (i < attemptsUsed ? 'used' : 'left');
+        bar.appendChild(dot);
+      }
+    }
+
+    async function submitAnswer() {
+      const answer = document.getElementById('answerInput').value.trim();
+      if (!answer) {
+        shakeInput();
+        return;
+      }
+
+      setLoading(true);
+      clearAlerts();
+
+      try {
+        const res = await fetch('/api/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answer }),
+        });
+
+        const data = await res.json();
+
+        if (res.status === 429) {
+          showError(data.error || 'حاول مرة أخرى لاحقاً.');
+          setLoading(false);
+          return;
+        }
+
+        if (data.success) {
+          clearInterval(timerInterval);
+          window.location.href = '/success.html';
+          return;
+        }
+
+        // Wrong answer
+        attemptsUsed++;
+        renderAttempts();
+
+        if (attemptsUsed >= MAX_ATTEMPTS) {
+          showError('تجاوزت الحد الأقصى للمحاولات. يرجى الانتظار.');
+        } else {
+          showError(data.message || 'إجابة خاطئة. حاول مرة أخرى.');
+          if (data.newChallenge) {
+            renderChallenge(data.newChallenge);
+          }
+        }
+
+      } catch (_) {
+        showError('خطأ في الاتصال. تحقق من الإنترنت.');
+      }
+
+      setLoading(false);
+    }
+
+    async function refreshChallenge() {
+      clearAlerts();
+      await loadChallenge();
+    }
+
+    function setLoading(on) {
+      document.getElementById('submitBtn').disabled   = on;
+      document.getElementById('submitText').style.display  = on ? 'none' : 'inline';
+      document.getElementById('submitSpinner').className   = 'spinner' + (on ? ' show' : '');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('alertError');
+      el.textContent = '⚠️ ' + msg;
+      el.classList.add('show');
+    }
+
+    function clearAlerts() {
+      document.getElementById('alertError').classList.remove('show');
+      document.getElementById('alertSuccess').classList.remove('show');
+    }
+
+    function shakeInput() {
+      const inp = document.getElementById('answerInput');
+      inp.style.animation = 'none';
+      inp.offsetHeight; // reflow
+      inp.style.animation = 'shake 0.4s ease';
+    }
+
+    function startTimer() {
+      const fill = document.getElementById('timerFill');
+      const cd   = document.getElementById('countdown');
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          window.location.href = '/?error=session_expired';
+          return;
+        }
+        fill.style.width = (timerSeconds / 1800 * 100) + '%';
+        const m = Math.floor(timerSeconds / 60);
+        const s = timerSeconds % 60;
+        cd.textContent = `ينتهي الاختبار خلال: ${m}:${String(s).padStart(2,'0')}`;
+      }, 1000);
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('answerInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitAnswer();
+      });
+      init();
+    });
+  </script>
+  <style>
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+  </style>
+</body>
+</html>
